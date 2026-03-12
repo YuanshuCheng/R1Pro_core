@@ -1,8 +1,10 @@
 """
 底盘 (Chassis) 单模块测试：驱动层读取、目标层（速度、加速度限制、制动）、驱动层控制发布。
+闭环测试默认发零速；可通过命令行指定目标速度进行「指定值」闭环测试。
 """
 import sys
 import os
+import argparse
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 import rclpy
@@ -21,9 +23,53 @@ from R1Pro_core.chassis import CHASSIS_JOINT_COUNT
 WAIT_SEC = 3.0
 CHASSIS_V_TOL = DEFAULT_CHASSIS_VELOCITY_TOLERANCE
 CHASSIS_W_TOL = DEFAULT_CHASSIS_OMEGA_TOLERANCE
+CHASSIS_SPEED_RANGE = 'vx vy (m/s) ∈ [-1.5, 1.5]；omega (rad/s) ∈ [-3, 3]'
+
+
+def parse_args():
+    p = argparse.ArgumentParser(description='R1Pro 底盘测试（可选：闭环指定目标速度）')
+    p.add_argument(
+        '--target-speed',
+        type=str,
+        default=None,
+        metavar='VX,VY,OMEGA',
+        help=f'底盘目标速度 vx vy (m/s) omega (rad/s)，逗号或空格分隔。不传则闭环使用零速。范围: {CHASSIS_SPEED_RANGE}',
+    )
+    return p.parse_args()
+
+
+def parse_3_floats(s: str, name: str):
+    if not s or not s.strip():
+        return None
+    parts = s.replace(',', ' ').split()
+    if len(parts) != 3:
+        raise ValueError(f'{name} 需要 3 个数值 (vx vy omega)，当前 {len(parts)} 个')
+    return [float(x) for x in parts]
+
+
+def print_chassis_usage():
+    print('--- 闭环指定值（可选）---')
+    print('  不添加参数时：闭环使用「零速」。')
+    print('  指定目标时：额外执行「指定速度」闭环测试，下发 (vx, vy, omega) 并校验有反馈。')
+    print('  写法示例:')
+    print('    python3 test_chassis.py --target-speed "0 0 0"')
+    print('    python3 test_chassis.py --target-speed 0.1,0,0')
+    print(f'  可指定值范围: {CHASSIS_SPEED_RANGE}')
+    print()
 
 
 def main():
+    args = parse_args()
+    print_chassis_usage()
+
+    target_speed = None
+    if args.target_speed is not None:
+        try:
+            target_speed = parse_3_floats(args.target_speed, '--target-speed')
+        except (ValueError, TypeError) as e:
+            print(f'[错误] --target-speed 解析失败: {e}')
+            return 1
+
     node, robot = init_and_create_robot('test_chassis_node')
     chassis = robot.chassis
     results = []
@@ -78,6 +124,30 @@ def main():
         DEFAULT_CLOSED_LOOP_WAIT_SEC, check_chassis_velocity_near_zero,
         '目标层(闭环): 底盘目标速度零 反馈速度接近零',
     ))
+
+    if target_speed is not None:
+        vx, vy, omega = target_speed[0], target_speed[1], target_speed[2]
+
+        def send_chassis_speed_specified(r):
+            r.chassis.set_target_speed(vx, vy, omega)
+            return target_speed
+
+        def check_chassis_speed_feedback(r, expected):
+            fb = r.chassis.get_chassis_feedback()
+            if fb is None or len(fb.velocity) < 3:
+                return False
+            if expected[0] == 0 and expected[1] == 0 and expected[2] == 0:
+                return (abs(fb.velocity[0]) <= CHASSIS_V_TOL and
+                        abs(fb.velocity[1]) <= CHASSIS_V_TOL and
+                        abs(fb.velocity[2]) <= CHASSIS_V_TOL)
+            return True  # 非零目标时仅确认有反馈
+
+        results.append(run_closed_loop_test(
+            node, robot,
+            DEFAULT_INITIAL_SPIN_SEC, send_chassis_speed_specified,
+            DEFAULT_CLOSED_LOOP_WAIT_SEC, check_chassis_speed_feedback,
+            '目标层(闭环指定值): 底盘目标速度 反馈',
+        ))
 
     # ---------- 驱动层控制（基础 + 闭环，需 hdas_msg） ----------
     try:
