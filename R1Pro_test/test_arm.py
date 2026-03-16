@@ -2,6 +2,9 @@
 机械臂 (Arm) 单模块测试：驱动层读取、目标层发布、驱动层控制发布。
 需在已启动 HDAS（r1pro.py）的真机或仿真环境下运行。
 闭环测试默认发当前值；可通过命令行指定目标关节角进行「指定值」闭环测试。
+
+结束行为：测试结束后会将双臂目标（目标层关节角、驱动层 MotorControl）均归零，
+并保持约 1.5 秒再退出，避免节点退出后机器人端无指令导致机械臂回摆。
 """
 import sys
 import os
@@ -16,10 +19,12 @@ from test_utils import (
     run_driver_read_test,
     run_target_test,
     run_closed_loop_test,
+    spin_for_seconds,
     positions_near,
     DEFAULT_JOINT_POSITION_TOLERANCE,
     DEFAULT_INITIAL_SPIN_SEC,
     DEFAULT_CLOSED_LOOP_WAIT_SEC,
+    RESET_HOLD_SEC,
 )
 from R1Pro_core.arm import ARM_JOINT_COUNT, DEFAULT_ARM_VELOCITY_LIMITS
 
@@ -320,6 +325,17 @@ def main():
                 DEFAULT_CLOSED_LOOP_WAIT_SEC, check_right_joint_reached,
                 '驱动层控制(闭环指定值): 右臂 control_arm_right 反馈到达',
             ))
+
+    # 测试结束前归零：双臂目标层与驱动层均发零位，保持一段时间后退出，避免节点退出后无指令导致回摆
+    zero_pos = [0.0] * ARM_JOINT_COUNT
+    arm.set_target_joint_state_left(zero_pos, velocity=DEFAULT_ARM_VELOCITY_LIMITS)
+    arm.set_target_joint_state_right(zero_pos, velocity=DEFAULT_ARM_VELOCITY_LIMITS)
+    if has_motor:
+        vel = [0.5] * ARM_JOINT_COUNT
+        tff = [0.0] * ARM_JOINT_COUNT
+        arm.control_arm_left(zero_pos, vel, tff)
+        arm.control_arm_right(zero_pos, vel, tff)
+    spin_for_seconds(node, RESET_HOLD_SEC)
 
     node.destroy_node()
     rclpy.shutdown()

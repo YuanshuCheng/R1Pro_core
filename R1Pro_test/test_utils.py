@@ -1,5 +1,8 @@
 """
 R1Pro 测试公共工具：ROS2 初始化、节点创建、超时 spin、结果记录、闭环测试（发送目标/控制量后根据 feedback 判定 PASS/FAIL）。
+
+结束行为：各单模块测试脚本（test_arm、test_gripper、test_chassis、test_torso）在测试结束后，
+会将本模块下发的目标/控制量归零，并保持 RESET_HOLD_SEC 秒再退出，避免节点退出后机器人端无指令导致回摆或状态不确定。
 """
 from __future__ import annotations
 
@@ -31,6 +34,8 @@ DEFAULT_CHASSIS_OMEGA_TOLERANCE = 0.2
 DEFAULT_CLOSED_LOOP_WAIT_SEC = 5.0
 # 闭环前先 spin 一段时间以拿到有效 feedback
 DEFAULT_INITIAL_SPIN_SEC = 2.0
+# 测试结束前「归零」后保持时长，使机器人收到零位指令后再退出，避免节点退出后无指令导致回摆
+RESET_HOLD_SEC = 1.5
 
 
 def init_and_create_robot(node_name: str = 'r1pro_test_node'):

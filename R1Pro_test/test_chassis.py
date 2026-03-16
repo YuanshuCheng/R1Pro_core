@@ -1,6 +1,9 @@
 """
 底盘 (Chassis) 单模块测试：驱动层读取、目标层（速度、加速度限制、制动）、驱动层控制发布。
 闭环测试默认发零速；可通过命令行指定目标速度进行「指定值」闭环测试。
+
+结束行为：测试结束后会将底盘目标速度与驱动层控制归零（零速），
+并保持约 1.5 秒再退出，避免节点退出后无指令导致底盘状态不确定。
 """
 import sys
 import os
@@ -13,10 +16,12 @@ from test_utils import (
     run_driver_read_test,
     run_target_test,
     run_closed_loop_test,
+    spin_for_seconds,
     DEFAULT_CHASSIS_VELOCITY_TOLERANCE,
     DEFAULT_CHASSIS_OMEGA_TOLERANCE,
     DEFAULT_INITIAL_SPIN_SEC,
     DEFAULT_CLOSED_LOOP_WAIT_SEC,
+    RESET_HOLD_SEC,
 )
 from R1Pro_core.chassis import CHASSIS_JOINT_COUNT
 
@@ -186,6 +191,14 @@ def main():
             DEFAULT_CLOSED_LOOP_WAIT_SEC, check_chassis_position_reached,
             '驱动层控制(闭环): control_chassis 反馈到达/保持',
         ))
+
+    # 测试结束前归零：底盘目标速度与驱动层均发零速，保持一段时间后退出
+    chassis.set_target_speed(0.0, 0.0, 0.0)
+    if has_motor:
+        fb = chassis.get_chassis_feedback()
+        p_des = list(fb.position[:CHASSIS_JOINT_COUNT]) if fb is not None and len(fb.position) >= CHASSIS_JOINT_COUNT else [0.0, 0.0, 0.0]
+        chassis.control_chassis(p_des, [0.0, 0.0, 0.0])
+    spin_for_seconds(node, RESET_HOLD_SEC)
 
     node.destroy_node()
     rclpy.shutdown()

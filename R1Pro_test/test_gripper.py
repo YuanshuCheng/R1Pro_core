@@ -1,6 +1,9 @@
 """
 夹爪 (Gripper) 单模块测试：驱动层读取、目标层发布、驱动层控制发布。
 闭环测试默认发当前值；可通过命令行指定目标行程进行「指定值」闭环测试。
+
+结束行为：测试结束后会将左右夹爪目标（目标层行程、驱动层 MotorControl）均归零（0 mm 闭合），
+并保持约 1.5 秒再退出，避免节点退出后无指令导致夹爪状态不确定。
 """
 import sys
 import os
@@ -13,9 +16,11 @@ from test_utils import (
     run_driver_read_test,
     run_target_test,
     run_closed_loop_test,
+    spin_for_seconds,
     DEFAULT_GRIPPER_POSITION_TOLERANCE,
     DEFAULT_INITIAL_SPIN_SEC,
     DEFAULT_CLOSED_LOOP_WAIT_SEC,
+    RESET_HOLD_SEC,
 )
 from R1Pro_core.gripper import GRIPPER_POSITION_MIN, GRIPPER_POSITION_MAX
 
@@ -226,6 +231,14 @@ def main():
                 DEFAULT_CLOSED_LOOP_WAIT_SEC, check_right_gripper_reached,
                 '驱动层控制(闭环指定值): control_gripper_right 反馈到达',
             ))
+
+    # 测试结束前归零：左右夹爪目标层与驱动层均发 0（闭合），保持一段时间后退出
+    gripper.set_target_position_left(GRIPPER_POSITION_MIN)
+    gripper.set_target_position_right(GRIPPER_POSITION_MIN)
+    if has_motor:
+        gripper.control_gripper_left(GRIPPER_POSITION_MIN, 10.0)
+        gripper.control_gripper_right(GRIPPER_POSITION_MIN, 10.0)
+    spin_for_seconds(node, RESET_HOLD_SEC)
 
     node.destroy_node()
     rclpy.shutdown()
