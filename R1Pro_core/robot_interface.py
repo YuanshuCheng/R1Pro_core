@@ -21,7 +21,10 @@ from .remote_controller import RemoteController
 def create_robot(node_name: str = 'r1pro_robot') -> tuple[Node, 'RobotInterface']:
     """
     创建 ROS 2 节点与 R1 Pro 门面，便于单脚本使用。
+<<<<<<< HEAD
     若尚未初始化 ROS2，会先调用 rclpy.init()；若已由调用方初始化则不再重复 init。
+=======
+>>>>>>> 4ca785bc63e737e7ff565c25b2b806ff1edc8d97
 
     Args:
         node_name: 节点名称。
@@ -32,8 +35,12 @@ def create_robot(node_name: str = 'r1pro_robot') -> tuple[Node, 'RobotInterface'
           robot.arm.get_arm_left_feedback()
           rclpy.spin(node)
     """
+<<<<<<< HEAD
     if not rclpy.ok():
         rclpy.init()
+=======
+    rclpy.init()
+>>>>>>> 4ca785bc63e737e7ff565c25b2b806ff1edc8d97
     node = Node(node_name)
     robot = RobotInterface(node)
     return node, robot

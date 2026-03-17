@@ -1,9 +1,12 @@
 """
 躯干 (Torso) 单模块测试：驱动层读取、目标层（关节目标、速度目标）发布。
 闭环测试默认发当前值/零速；可通过命令行指定目标进行「指定值」闭环测试。
+<<<<<<< HEAD
 
 结束行为：测试结束后会将躯干目标（关节目标、速度目标）均归零，
 并保持约 1.5 秒再退出，避免节点退出后无指令导致躯干状态不确定。
+=======
+>>>>>>> 4ca785bc63e737e7ff565c25b2b806ff1edc8d97
 """
 import sys
 import os
@@ -16,12 +19,18 @@ from test_utils import (
     run_driver_read_test,
     run_target_test,
     run_closed_loop_test,
+<<<<<<< HEAD
     spin_for_seconds,
+=======
+>>>>>>> 4ca785bc63e737e7ff565c25b2b806ff1edc8d97
     positions_near,
     DEFAULT_JOINT_POSITION_TOLERANCE,
     DEFAULT_INITIAL_SPIN_SEC,
     DEFAULT_CLOSED_LOOP_WAIT_SEC,
+<<<<<<< HEAD
     RESET_HOLD_SEC,
+=======
+>>>>>>> 4ca785bc63e737e7ff565c25b2b806ff1edc8d97
 )
 from R1Pro_core.torso import TORSO_JOINT_COUNT, DEFAULT_TORSO_VELOCITY_LIMITS
 
@@ -188,12 +197,15 @@ def main():
             '目标层(闭环指定值): 躯干速度目标 下发后有反馈',
         ))
 
+<<<<<<< HEAD
     # 测试结束前归零：躯干关节目标与速度目标均发零，保持一段时间后退出
     zero_joint = [0.0] * TORSO_JOINT_COUNT
     torso.set_target_joint_state(zero_joint, velocity=DEFAULT_TORSO_VELOCITY_LIMITS)
     torso.set_target_speed(v_x=0.0, v_z=0.0, w_pitch=0.0, w_yaw=0.0)
     spin_for_seconds(node, RESET_HOLD_SEC)
 
+=======
+>>>>>>> 4ca785bc63e737e7ff565c25b2b806ff1edc8d97
     node.destroy_node()
     rclpy.shutdown()
 
