@@ -19,10 +19,12 @@ TOPIC_CAMERA_CHASSIS_RIGHT = '/hdas/camera_chassis_right/rgb/compressed'
 TOPIC_CAMERA_CHASSIS_REAR = '/hdas/camera_chassis_rear/rgb/compressed'
 TOPIC_CAMERA_WRIST_LEFT = '/hdas/camera_wrist_left/color/image_raw/compressed'
 TOPIC_CAMERA_WRIST_RIGHT = '/hdas/camera_wrist_right/color/image_raw/compressed'
-TOPIC_CAMERA_HEAD = '/hdas/camera_head/left_raw/image_raw_color/compressed'
+TOPIC_CAMERA_HEAD = '/hdas/camera_head/left_raw/image_raw_color/compressed'  # 头部左目
+TOPIC_CAMERA_HEAD_RIGHT = '/hdas/camera_head/right_raw/image_raw_color/compressed'  # 头部右目
 TOPIC_DEPTH_WRIST_LEFT = '/hdas/camera_wrist_left/aligned_depth_to_color/image_raw'
 TOPIC_DEPTH_WRIST_RIGHT = '/hdas/camera_wrist_right/aligned_depth_to_color/image_raw'
-TOPIC_DEPTH_HEAD = '/hdas/camera_head/depth/depth_registered'
+TOPIC_DEPTH_HEAD = '/hdas/camera_head/depth/depth_registered'  # 头部左目深度
+TOPIC_DEPTH_HEAD_RIGHT = '/hdas/camera_head/right_raw/depth_registered'  # 头部右目深度
 
 
 class Camera:
@@ -45,6 +47,7 @@ class Camera:
             (TOPIC_CAMERA_WRIST_LEFT, 'wrist_left'),
             (TOPIC_CAMERA_WRIST_RIGHT, 'wrist_right'),
             (TOPIC_CAMERA_HEAD, 'head'),
+            (TOPIC_CAMERA_HEAD_RIGHT, 'head_right'),
         ]
         for topic, key in _compressed_topics:
             node.create_subscription(
@@ -57,6 +60,7 @@ class Camera:
             (TOPIC_DEPTH_WRIST_LEFT, 'wrist_left'),
             (TOPIC_DEPTH_WRIST_RIGHT, 'wrist_right'),
             (TOPIC_DEPTH_HEAD, 'head'),
+            (TOPIC_DEPTH_HEAD_RIGHT, 'head_right'),
         ]
         for topic, key in _depth_topics:
             node.create_subscription(
@@ -102,8 +106,12 @@ class Camera:
         return self._images.get('wrist_right')
 
     def get_image_head(self) -> CompressedImage | None:
-        """头部相机 RGB 压缩图 (如存在)。"""
+        """头部左目相机 RGB 压缩图 (如存在)。"""
         return self._images.get('head')
+
+    def get_image_head_right(self) -> CompressedImage | None:
+        """头部右目相机 RGB 压缩图 (如存在)。"""
+        return self._images.get('head_right')
 
     # ---------- 深度 (Image, 16UC1 / 32FC1) ----------
 
@@ -116,5 +124,9 @@ class Camera:
         return self._depths.get('wrist_right')
 
     def get_depth_head(self) -> Image | None:
-        """头部相机深度图 (如存在)，encoding 通常 32FC1。"""
+        """头部左目相机深度图 (如存在)，encoding 通常 32FC1。"""
         return self._depths.get('head')
+
+    def get_depth_head_right(self) -> Image | None:
+        """头部右目相机深度图 (如存在)。"""
+        return self._depths.get('head_right')
